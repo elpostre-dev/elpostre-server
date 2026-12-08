@@ -27,8 +27,6 @@ config.adminSetup = async function adminSetup() {
             // let mySalt = await bcrypt.genSalt(10);
             // let hash = bcrypt.hashSync(process.env.MISSISSIPPI_PASS, mySalt)
             let hash = bcrypt.hashSync(process.env.MISSISSIPPI_PASS, 10)
-            console.log('Mississippi plain to DB:', process.env.MISSISSIPPI_PASS);
-            console.log('Mississippi hash to DB:', hash);
             await Users.query().modify('signup', {
                 sName: 'Rio',
                 sLastname: 'Mississippi',
@@ -39,6 +37,17 @@ config.adminSetup = async function adminSetup() {
         }
         return resolve();
     })
+}
+
+// Repara pedidos escritos por la versión anterior durante el cambio de versión
+config.reconcile = async function () {
+    try {
+        const { reconcile } = require('../services/reconcile')
+        const r = await reconcile()
+        if (r.folios || r.pagos) console.log('Reconciliación al arrancar:', r)
+    } catch (e) {
+        console.log('Reconciliación falló (el servidor sigue funcionando):', e.message)
+    }
 }
 
 module.exports = config

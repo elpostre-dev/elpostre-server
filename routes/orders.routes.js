@@ -6,8 +6,12 @@ const aH = require('express-async-handler')
 
 const router = express.Router();
 
-router.route('/').get(celebrate({ query: valid.getOrdersQuery }), orderController.getOrders).post(celebrate({ body: valid.createOrderBody }), orderController.createOrder)
+router.route('/').get(celebrate({ query: valid.getOrdersQuery }), aH(orderController.getOrders)).post(celebrate({ body: valid.createOrderBody }), aH(orderController.createOrder))
 
 router.route('/:sOrderId').patch(celebrate({ params: valid.orderParams, body: valid.markDeliveredOrder }), aH(orderController.markDelivered)).put(celebrate({ params: valid.orderParams, body: valid.editOrderBody }), aH(orderController.editOrder)).delete(celebrate({ params: valid.orderParams }), aH(orderController.deleteOrder))
+
+router.route('/:sOrderId/payments')
+    .get(celebrate({ params: valid.orderParams }), aH(orderController.getPayments))
+    .post(celebrate({ params: valid.orderParams, body: valid.paymentBody }), aH(orderController.createPayment))
 
 module.exports = router;

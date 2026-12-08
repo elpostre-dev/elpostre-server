@@ -102,3 +102,7 @@ dist
 
 # TernJS port file
 .tern-port
+
+# env local de desarrollo
+.env.development.local
+.env.*.local

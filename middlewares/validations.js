@@ -32,61 +32,63 @@ mw.createCatBody = Joi.object().keys({
 mw.catParams = idOnlyParams('sCategoryId', 'Favor de ingresar un ID de categoría válido')
 
 // ORDER
+const CHANNELS = ['Mostrador', 'Teléfono', 'WhatsApp']
+const METHODS = ['Efectivo', 'Tarjeta', 'Transferencia']
+
 mw.getOrdersQuery = Joi.object().keys({
-    eEstablishment: Joi.string()
-        .valid('', 'Mississippi', 'Lomas')
-        .error(new Error('Favor de ingresar un nombre de sucursal válido.')),
     fromDate: Joi.date().error(new Error('Favor de ingresar una fecha de inicio válida')),
     toDate: Joi.date().error(new Error('Favor de ingresar una fecha de fin válida')),
-    bPaid: Joi.boolean().error(new Error('Favor de ingresar un verdadero o falso de pagado.')),
 });
 
 mw.orderParams = idOnlyParams('sOrderId', 'Favor de ingresar un ID de órden válido')
+
+const channelValidation = Joi.string().valid(...CHANNELS).required()
+    .error(new Error('Favor de seleccionar el canal del pedido (Mostrador, Teléfono o WhatsApp).'))
 
 mw.createOrderBody = Joi.object().keys({
     sClientName: Joi.string().required().error(new Error('Favor de ingresar un nombre de cliente válido')),
     sClientLastname: Joi.string().required().error(new Error('Favor de ingresar un apellido de cliente válido')),
     sClientPhone: Joi.string().required().error(new Error('Favor de ingresar un teléfono de cliente válido')),
-    sClientEmail: Joi.string().allow('').error(new Error('Favor de ingresar un correo de cliente válido')),
-    eEstablishment: Joi.string()
-        .required()
-        .valid('', 'Mississippi', 'Lomas')
-        .error(new Error('Favor de ingresar un nombre de sucursal válido.')),
-    dTotal: Joi.number().required().min(0).error(new Error('Favor de ingresar un valor de órden total válido')),
-    dPaid: Joi.number().required().min(0).error(new Error('Favor de ingresar un valor de órden pagado válido')),
-    tDay: Joi.string().required().error(new Error('Favor de ingresar un día órden pagado válido')),
-    tHour: Joi.string().required().error(new Error('Favor de ingresar horario de órden pagado válido')),
-    sSalesAgent: Joi.string().required().error(new Error('Favor de ingresar un agente de venta válido')),
-    aProducts: Joi.array().required().error(new Error('Favor de ingresar productos válidos')),
-    bDelivery: Joi.boolean().required().error(new Error('Favor de ingresar un buleano de entrega a domicilio')),
-    sStreet: Joi.string().allow('').error(new Error('Favor de ingresar una dirección de calle válida')),
-    sNumber: Joi.string().allow('').error(new Error('Favor de ingresar un número de entrega')),
-    sColonia: Joi.string().allow('').error(new Error('Favor de ingresar una colonia de entrega válida')),
-    sZip: Joi.string().allow('').error(new Error('Favor de ingresar un código postal válido')),
+    dTotal: Joi.number().integer().required().min(0).error(new Error('Favor de ingresar un valor de órden total válido')),
+    tDay: Joi.string().required().error(new Error('Favor de ingresar un día de entrega válido')),
+    tHour: Joi.string().required().error(new Error('Favor de ingresar un horario de entrega válido')),
+    sSalesAgent: Joi.string().required().error(new Error('Favor de ingresar quién atendió')),
+    aProducts: Joi.array().min(1).required().error(new Error('Favor de ingresar productos válidos')),
     sComment: Joi.string().allow('').error(new Error('Favor de ingresar un comentario de órden válido')),
+    eChannel: channelValidation,
+    oInitialPayment: Joi.object().keys({
+        dAmount: Joi.number().integer().min(0).required(),
+        eMethod: Joi.string().valid(...METHODS).required(),
+    }).allow(null).error(new Error('Favor de ingresar un anticipo válido (monto entero y método de pago).')),
 });
 
 mw.editOrderBody = Joi.object().keys({
     sName: Joi.string().required().error(new Error('Favor de ingresar un nombre de cliente válido')),
     sLastname: Joi.string().required().error(new Error('Favor de ingresar un apellido de cliente válido')),
     sPhone: Joi.string().required().error(new Error('Favor de ingresar un teléfono de cliente válido')),
-    sEmail: Joi.string().allow('').error(new Error('Favor de ingresar un correo de cliente válido')),
-    eEstablishment: Joi.string()
-        .required()
-        .valid('', 'Mississippi', 'Lomas')
-        .error(new Error('Favor de ingresar un nombre de sucursal válido.')),
-    dTotal: Joi.number().required().error(new Error('Favor de ingresar un valor de órden total válido')),
-    dPaid: Joi.number().required().error(new Error('Favor de ingresar un valor de órden pagado válido')),
-    tDay: Joi.string().required().error(new Error('Favor de ingresar un día órden pagado válido')),
-    tHour: Joi.string().required().error(new Error('Favor de ingresar horario de órden pagado válido')),
-    sSalesAgent: Joi.string().required().error(new Error('Favor de ingresar un agente de venta válido')),
-    aProducts: Joi.array().required().error(new Error('Favor de ingresar productos válidos')),
-    bDelivery: Joi.boolean().required().error(new Error('Favor de ingresar un buleano de entrega a domicilio')),
-    sStreet: Joi.string().allow('').error(new Error('Favor de ingresar una dirección de calle válida')),
-    sNumber: Joi.string().allow('').error(new Error('Favor de ingresar un número de entrega')),
-    sColonia: Joi.string().allow('').error(new Error('Favor de ingresar una colonia de entrega válida')),
-    sZip: Joi.string().allow('').error(new Error('Favor de ingresar un código postal válido')),
+    dTotal: Joi.number().integer().required().min(0).error(new Error('Favor de ingresar un valor de órden total válido')),
+    tDay: Joi.string().required().error(new Error('Favor de ingresar un día de entrega válido')),
+    tHour: Joi.string().required().error(new Error('Favor de ingresar un horario de entrega válido')),
+    sSalesAgent: Joi.string().required().error(new Error('Favor de ingresar quién atendió')),
+    aProducts: Joi.array().min(1).required().error(new Error('Favor de ingresar productos válidos')),
     sComment: Joi.string().allow('').error(new Error('Favor de ingresar un comentario de órden válido')),
+    eChannel: channelValidation,
+});
+
+mw.paymentBody = Joi.object().keys({
+    eConcept: Joi.string().valid('Anticipo', 'Abono', 'Devolución', 'Corrección').required()
+        .error(new Error('Favor de seleccionar un concepto de pago válido.')),
+    dAmount: Joi.when('eConcept', {
+        is: 'Corrección',
+        then: Joi.number().integer().invalid(0).required(),
+        otherwise: Joi.number().integer().min(1).required(),
+    }).error(new Error('Favor de ingresar un monto válido (pesos enteros).')),
+    eMethod: Joi.when('eConcept', {
+        is: 'Corrección',
+        then: Joi.string().valid(...METHODS).allow(null, ''),
+        otherwise: Joi.string().valid(...METHODS).required(),
+    }).error(new Error('Favor de seleccionar el método de pago.')),
+    sComment: Joi.string().allow('').max(255).error(new Error('Comentario inválido.')),
 });
 
 mw.markDeliveredOrder = Joi.object().keys({
