@@ -26,6 +26,30 @@ const nextFolio = async (trx) => {
     return { iSeason: rows[0].iSeason, iFolio: rows[0].iLast }
 }
 
+// Si dPaid no coincide con el historial (p. ej. lo editó la versión anterior del
+// sistema), registra la diferencia como movimiento para no perder ese dinero
+// al recalcular.
+const syncPaymentHistory = async (sOrderId, trx) => {
+    const { rows } = await trx.raw(`
+        SELECT o."dPaid", COALESCE(SUM(p."dAmount"), 0)::int AS "dSum", COUNT(p.*)::int AS "n"
+        FROM "Orders" o LEFT JOIN "Payments" p ON p."sOrderId" = o."sOrderId"
+        WHERE o."sOrderId" = ?
+        GROUP BY o."dPaid"
+    `, [sOrderId])
+    if (!rows.length) return
+    const { dPaid, dSum, n } = rows[0]
+    const diff = (dPaid || 0) - dSum
+    if (diff === 0) return
+    await Payment.query(trx).insert({
+        sOrderId,
+        eConcept: n === 0 ? 'Saldo inicial' : 'Corrección',
+        dAmount: diff,
+        eMethod: null,
+        sComment: 'Ajuste automático: monto pagado registrado fuera del historial',
+    })
+}
+exports.syncPaymentHistory = syncPaymentHistory
+
 // Recalcula Orders.dPaid como la suma de su historial de pagos
 const recalcPaid = async (sOrderId, trx) => {
     await trx.raw(`
@@ -173,7 +197,8 @@ exports.createOrder = async function (req, res, next) {
             })
             await recalcPaid(newOrder.sOrderId, trx)
         }
-        return newOrder
+        // Devolver el pedido ya con dPaid actualizado (incluye el anticipo)
+        return Order.query(trx).findById(newOrder.sOrderId)
     })
 
     res.status(201).json({
@@ -200,6 +225,7 @@ exports.createPayment = async function (req, res, next) {
         // Bloquea el pedido para que dos pagos simultáneos no se pisen
         const order = await Order.query(trx).findById(sOrderId).forUpdate()
         if (!order || !order.bActive) throw new MyError(404, 'Orden no encontrada.')
+        await syncPaymentHistory(sOrderId, trx)
 
         const balance = order.dTotal - order.dPaid
         let signed = amount

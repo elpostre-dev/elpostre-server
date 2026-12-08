@@ -94,6 +94,7 @@ app.use(sendJson())
 // Initial config
 const init_config = require('./config/initial_config')
 init_config.adminSetup();
+init_config.reconcile();
 
 // Development logging
 // if (process.env.NODE_ENV === 'development') {

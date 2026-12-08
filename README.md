@@ -112,3 +112,15 @@ db/migrations/ db/seeds/  Esquema y datos iniciales
    ```
 3. Merge o push a `main`: Koyeb hace el build (Buildpack) y publica solo.
 4. Revisar en Koyeb → elpostre-server → Console que arrancó bien.
+
+### Escrituras durante el cambio de versión
+
+Entre el paso 2 y el 4 sigue corriendo la versión anterior del servidor. Lo ideal es publicar cuando nadie esté capturando pedidos. Si aun así alguien captura o edita un pedido en ese intervalo, no se pierde nada:
+
+- Al arrancar, el servidor nuevo corre una **reconciliación** (`services/reconcile.js`): asigna folio a los pedidos que no tienen y, si el `dPaid` de un pedido no coincide con su historial, registra la diferencia como movimiento («Saldo inicial» o «Corrección», con comentario «Ajuste automático»). Si no hay nada que reparar, no hace nada.
+- Registrar un pago también revisa primero que el historial cuadre, así que un pago nunca borra un monto capturado por la versión anterior.
+- Koyeb puede tener las dos versiones vivas unos segundos durante el cambio. Para cubrir eso, después de que el deploy quede «Healthy» corre la reconciliación una vez más:
+  ```bash
+  # con las variables CLEARDB_* de producción cargadas
+  NODE_ENV=production npm run reconcile
+  ```

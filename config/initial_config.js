@@ -39,4 +39,15 @@ config.adminSetup = async function adminSetup() {
     })
 }
 
+// Repara pedidos escritos por la versión anterior durante el cambio de versión
+config.reconcile = async function () {
+    try {
+        const { reconcile } = require('../services/reconcile')
+        const r = await reconcile()
+        if (r.folios || r.pagos) console.log('Reconciliación al arrancar:', r)
+    } catch (e) {
+        console.log('Reconciliación falló (el servidor sigue funcionando):', e.message)
+    }
+}
+
 module.exports = config
