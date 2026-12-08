@@ -21,9 +21,13 @@ var orderProductsRouter = require('./routes/orderProducts.routes');
 
 var app = express();
 
+// Orígenes permitidos: producción + desarrollo local (npm run serve)
+const allowedOrigins = ['https://elpostrepedidos.netlify.app']
+if (process.env.NODE_ENV === 'development') allowedOrigins.push('http://localhost:8080')
+
 // Configure CORS with additional headers and preflight response
 app.use(cors({
-  origin: 'https://elpostrepedidos.netlify.app',  // Your frontend URL
+  origin: allowedOrigins,
   methods: ['GET', 'PUT', 'POST', 'DELETE', 'PATCH', 'OPTIONS'],  // Include OPTIONS method
   allowedHeaders: ['Content-Type', 'Authorization'],  // Add allowed headers
   credentials: true,  // Allow credentials
@@ -33,18 +37,11 @@ app.use(cors({
 
 // Handle OPTIONS preflight requests manually if necessary
 app.options('*', cors({
-  origin: 'https://elpostrepedidos.netlify.app',  // Your frontend URL
+  origin: allowedOrigins,
   methods: ['GET', 'PUT', 'POST', 'DELETE', 'PATCH', 'OPTIONS'],  // Include OPTIONS method
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true
 }));
-
-app.use((req, res, next) => {
-  console.log('Request received from origin:', req.get('origin'));
-  console.log('Request method:', req.method);
-  console.log('CORS Headers:', res.get('Access-Control-Allow-Origin'));
-  next();
-});
 
 // Body parser, reading data from body into req.body
 app.use(express.json());

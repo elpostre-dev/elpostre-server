@@ -3,7 +3,7 @@ const { db } = require('../config/db.config')
 const path = require('path')
 const i_services = require('../services/index_services')
 const { v4: uuidv4 } = require('uuid');
-const { string } = require('@hapi/joi');
+const { formatFolio } = require('../services/season')
 
 Model.knex(db);
 
@@ -24,10 +24,6 @@ module.exports = class Order extends Model {
         return this.dTotal - this.dPaid
     }
 
-    $beforeInsert() {
-        this.sOrderId = i_services.insertUUID()
-    }
-
     static get relationMappings() {
         return {
             OrderProducts: {
@@ -35,6 +31,13 @@ module.exports = class Order extends Model {
                 modelClass: path.join(__dirname, 'orderProducts.model'),
                 join: {
                     from: 'Orders.sOrderId', to: 'OrderProducts.sOrderId'
+                }
+            },
+            Payments: {
+                relation: Model.HasManyRelation,
+                modelClass: path.join(__dirname, 'payments.model'),
+                join: {
+                    from: 'Orders.sOrderId', to: 'Payments.sOrderId'
                 }
             },
             Client: {
@@ -55,10 +58,21 @@ module.exports = class Order extends Model {
     }
 
     $afterFind() {
+        this.sFolio = formatFolio(this.iFolio)
+        if (this.dTotal != null && this.dPaid != null) {
+            this.dBalance = this.dTotal - this.dPaid
+            if (this.dPaid <= 0) this.ePaymentStatus = 'Sin pagar'
+            else if (this.dPaid >= this.dTotal) this.ePaymentStatus = 'Liquidado'
+            else this.ePaymentStatus = 'Pago parcial'
+        }
+        if (!this.tDay) return
         const options = { dateStyle: "medium" }
         this.tDayDisplay = this.tDay.toLocaleDateString('es-MX', options)
         if (this.Client) {
             this.clientFullName = this.Client.sName + ' ' + this.Client.sLastname
+        }
+        if (this.Payments) {
+            this.Payments.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
         }
         if (this.OrderProducts) {
             this.prodsStr = ''
@@ -75,7 +89,7 @@ module.exports = class Order extends Model {
                 this.prodsStr = this.prodsStr.substring(0, this.prodsStr.length - 1);
             }
         }
-        this.tHour = i_services.convertTime24to12(this.tHour)
+        if (this.tHour) this.tHour = i_services.convertTime24to12(this.tHour)
         if (this.bDelivery) {
             this.bDelivery = 'Si'
         }
@@ -85,12 +99,12 @@ module.exports = class Order extends Model {
     }
 
     static modifiers = {
-        getOrders(query, { eEstablishment, fromDate, toDate, bPaid }) {
+        getOrders(query, { fromDate, toDate }) {
             query.select('*')
             query.join('Clients', 'Clients.sClientId', 'Orders.sClientId')
             query.select(db.raw(`to_char("tHour", 'HH:MI') as time`))
             query.withGraphJoined('Client')
-            query.withGraphFetched('OrderProducts')
+            query.withGraphFetched('[OrderProducts, Payments]')
             query.modifyGraph('OrderProducts', graph => {
                 graph.withGraphFetched('Product')
                 graph.modifyGraph('Product', build => {
@@ -101,30 +115,25 @@ module.exports = class Order extends Model {
             query.orderBy('tHour')
             query.orderBy('Clients.sName')
             query.where('bDelivered', false)
-            if (eEstablishment) query.where('eEstablishment', eEstablishment)
             if (fromDate) query.where('tDay', '>=', fromDate)
             if (toDate) query.where('tDay', '<', toDate)
-            if (bPaid != null) {
-                if (bPaid == true) query.whereRaw("?? = ??", ["dPaid", "dTotal"])
-                if (bPaid == false) query.whereRaw("?? <> ??", ["dPaid", "dTotal"])
-            }
             query.where('Orders.bActive', true)
         },
         getOrder(query, sOrderId) {
             query.findById(sOrderId)
         },
         createOrder(query, {
-            sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sStreet, sNumber, sColonia, sZip, sComment
+            sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sComment, eChannel, iSeason, iFolio
         }) {
             query.insert({
-                sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sStreet, sNumber, sColonia, sZip, sComment
+                sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sComment, eChannel, iSeason, iFolio
             })
         },
         editOrder(query, sOrderId, {
-            sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sStreet, sNumber, sColonia, sZip, sComment
+            sClientId, dTotal, tDay, tHour, sSalesAgent, sComment, eChannel
         }) {
-            query.updateAndFetchById(sOrderId, {
-                sClientId, eEstablishment, dTotal, dPaid, tDay, tHour, sSalesAgent, bDelivery, sStreet, sNumber, sColonia, sZip, sComment
+            query.patchAndFetchById(sOrderId, {
+                sClientId, dTotal, tDay, tHour, sSalesAgent, sComment, eChannel
             })
         },
         markDelivered(query, { sOrderId, bDelivered }) {
