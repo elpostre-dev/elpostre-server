@@ -7,6 +7,14 @@ const { formatFolio } = require('../services/season')
 
 Model.knex(db);
 
+// Etiqueta de tamaño en el resumen del pedido, por ID de categoría (no por
+// nombre) para que renombrar la categoría en el Catálogo no la quite.
+// IDs de db/seeds/01_Categories.js, iguales en producción.
+const SIZE_LABELS = {
+    '475f3122-0d05-4604-97f8-8dce04081127': 'Mediano alto', // Pastel mediano alto
+    'ee4eaa15-92ee-4c48-ad23-e6648ae8a4f2': 'Mediano bajo', // Pastel mediano bajo
+}
+
 module.exports = class Order extends Model {
     static get tableName() {
         return 'Orders';
@@ -77,13 +85,8 @@ module.exports = class Order extends Model {
         if (this.OrderProducts) {
             this.prodsStr = ''
             this.OrderProducts.forEach(e => {
-                if (e.Product.Category.sName === 'Pastel mediano alto') {
-                    this.prodsStr += `${String(e.dQuantity)} ${e.Product.sName} Mediano alto\r`
-                } else if (e.Product.Category.sName === 'Pastel mediano bajo') {
-                    this.prodsStr += `${String(e.dQuantity)} ${e.Product.sName} Mediano bajo\r`
-                } else {
-                    this.prodsStr += `${String(e.dQuantity)} ${e.Product.sName}\r`
-                }
+                const size = SIZE_LABELS[e.Product.sCategoryId]
+                this.prodsStr += `${String(e.dQuantity)} ${e.Product.sName}${size ? ' ' + size : ''}\r`
             })
             if (this.prodsStr.length > 0) {
                 this.prodsStr = this.prodsStr.substring(0, this.prodsStr.length - 1);

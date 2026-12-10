@@ -68,12 +68,15 @@ const findOrCreateClient = async ({ sName, sLastname, sPhone }, trx) => {
     return client
 }
 
-const insertProducts = async (sOrderId, aProducts, trx) => {
+// allowInactive: IDs de productos que ya estaban en el pedido. Al editar se
+// conservan aunque se hayan desactivado en el Catálogo; los productos nuevos
+// (y todos los de un pedido nuevo) deben estar activos.
+const insertProducts = async (sOrderId, aProducts, trx, allowInactive = new Set()) => {
     for (const prod of aProducts) {
-        // Sin filtrar por bActive: un pedido existente puede contener un producto
-        // que después se desactivó en el Catálogo y debe poder seguir editándose.
-        const product = await Products.query(trx).findById(prod.sProductId)
-        if (!product) throw new MyError(404, 'Producto no encontrado: ' + prod.sName)
+        const product = allowInactive.has(prod.sProductId)
+            ? await Products.query(trx).findById(prod.sProductId)
+            : await Products.query(trx).modify('getProduct', prod.sProductId)
+        if (!product) throw new MyError(404, 'Producto no encontrado o inactivo: ' + prod.sName)
         await OrderProducts.query(trx).modify('newOrderProduct', {
             sOrderId,
             sProductId: prod.sProductId,
@@ -143,8 +146,9 @@ exports.editOrder = async function (req, res, next) {
         const order = await Order.query(trx).modify('editOrder', sOrderId, {
             sClientId: client.sClientId, dTotal, tDay, tHour, sSalesAgent, sComment, eChannel
         })
+        const previous = await OrderProducts.query(trx).select('sProductId').where('sOrderId', sOrderId)
         await OrderProducts.query(trx).modify('deleteProducts', sOrderId)
-        await insertProducts(sOrderId, aProducts, trx)
+        await insertProducts(sOrderId, aProducts, trx, new Set(previous.map(p => p.sProductId)))
         return order
     })
 

@@ -24,7 +24,7 @@ mw.loginBody = Joi.object().keys({
 
 // CATS
 mw.createCatBody = Joi.object().keys({
-    sName: Joi.string()
+    sName: Joi.string().trim().min(1)
         .required()
         .error(new Error('Favor de ingresar un nombre de categoría válido.')),
 });
@@ -120,6 +120,7 @@ mw.productParams = Joi.object().keys({
         .error(new Error(messages.products.params.sp)),
 });
 
+// Precio en pesos enteros: dTotal y los pagos de los pedidos son enteros.
 mw.productBody = Joi.object().keys({
     sName: Joi.string().trim().min(1)
         .required()
@@ -127,7 +128,7 @@ mw.productBody = Joi.object().keys({
     sCategoryId: Joi.string().guid()
         .required()
         .error(new Error('Favor de ingresar un ID de categoría válido.')),
-    dPrice: Joi.number().min(0)
+    dPrice: Joi.number().integer().min(0)
         .required()
         .error(new Error('Favor de ingresar un precio de producto válido.')),
 });
@@ -137,7 +138,7 @@ mw.productUpdateBody = Joi.object().keys({
         .error(new Error('Favor de ingresar un nombre de producto válido.')),
     sCategoryId: Joi.string().guid()
         .error(new Error('Favor de ingresar un ID de categoría válido.')),
-    dPrice: Joi.number().min(0)
+    dPrice: Joi.number().integer().min(0)
         .error(new Error('Favor de ingresar un precio de producto válido.')),
     bActive: Joi.boolean()
         .error(new Error('Favor de indicar si el producto está activo.')),
