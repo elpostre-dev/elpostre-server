@@ -29,7 +29,24 @@ mw.createCatBody = Joi.object().keys({
         .error(new Error('Favor de ingresar un nombre de categoría válido.')),
 });
 
-mw.catParams = idOnlyParams('sCategoryId', 'Favor de ingresar un ID de categoría válido')
+mw.updateCatBody = Joi.object().keys({
+    sName: Joi.string().trim().min(1)
+        .error(new Error('Favor de ingresar un nombre de categoría válido.')),
+    bActive: Joi.boolean()
+        .error(new Error('Favor de indicar si la categoría está activa.')),
+}).min(1);
+
+mw.catParams = Joi.object().keys({
+    sCategoryId: Joi.string().guid().required()
+        .error(new Error('Favor de ingresar un ID de categoría válido')),
+});
+
+// ?all=true devuelve también los elementos inactivos (Catálogo)
+mw.catalogQuery = Joi.object().keys({
+    all: Joi.string().valid('true', 'false'),
+    sCategoryId: Joi.string().guid()
+        .error(new Error('Favor de ingresar un ID de categoría válido.')),
+});
 
 // ORDER
 const CHANNELS = ['Mostrador', 'Teléfono', 'WhatsApp']
@@ -98,30 +115,32 @@ mw.markDeliveredOrder = Joi.object().keys({
 
 
 // PRODUCTS
-mw.productParams = idOnlyParams('sProductId', messages.products.params.sp)
+mw.productParams = Joi.object().keys({
+    sProductId: Joi.string().guid().required()
+        .error(new Error(messages.products.params.sp)),
+});
 
 mw.productBody = Joi.object().keys({
-    sName: Joi.string()
+    sName: Joi.string().trim().min(1)
         .required()
-        .error(new Error('Favor de ingresar un nombre de cliente válido.')),
-    sCategoryId: Joi.string()
+        .error(new Error('Favor de ingresar un nombre de producto válido.')),
+    sCategoryId: Joi.string().guid()
         .required()
         .error(new Error('Favor de ingresar un ID de categoría válido.')),
-    dPrice: Joi.number()
+    dPrice: Joi.number().min(0)
         .required()
         .error(new Error('Favor de ingresar un precio de producto válido.')),
 });
 
 mw.productUpdateBody = Joi.object().keys({
-    sName: Joi.string()
-        .allow('')
-        .error(new Error('Favor de ingresar un nombre de cliente válido.')),
-    sCategoryId: Joi.string()
-        .allow('')
+    sName: Joi.string().trim().min(1)
+        .error(new Error('Favor de ingresar un nombre de producto válido.')),
+    sCategoryId: Joi.string().guid()
         .error(new Error('Favor de ingresar un ID de categoría válido.')),
-    dPrice: Joi.number()
-        .allow('')
+    dPrice: Joi.number().min(0)
         .error(new Error('Favor de ingresar un precio de producto válido.')),
-});
+    bActive: Joi.boolean()
+        .error(new Error('Favor de indicar si el producto está activo.')),
+}).min(1);
 
 module.exports = mw;

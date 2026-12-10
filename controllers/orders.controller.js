@@ -70,7 +70,9 @@ const findOrCreateClient = async ({ sName, sLastname, sPhone }, trx) => {
 
 const insertProducts = async (sOrderId, aProducts, trx) => {
     for (const prod of aProducts) {
-        const product = await Products.query(trx).modify('getProduct', prod.sProductId)
+        // Sin filtrar por bActive: un pedido existente puede contener un producto
+        // que después se desactivó en el Catálogo y debe poder seguir editándose.
+        const product = await Products.query(trx).findById(prod.sProductId)
         if (!product) throw new MyError(404, 'Producto no encontrado: ' + prod.sName)
         await OrderProducts.query(trx).modify('newOrderProduct', {
             sOrderId,
