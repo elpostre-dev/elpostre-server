@@ -35,24 +35,26 @@ module.exports = class Category extends Model {
     }
 
     static modifiers = {
-        getCategories(query) {
-            query.select('sCategoryId', 'sName')
+        // Por defecto solo categorías activas; includeInactive para el Catálogo.
+        getCategories(query, { includeInactive } = {}) {
+            query.select('sCategoryId', 'sName', 'bActive')
+            if (!includeInactive) query.where('bActive', true)
             query.orderBy('sName', 'asc')
         },
         getCategory(query, { sCategoryId }) {
             query.findById(sCategoryId)
-            query.select('sName', 'sCategoryId')
+            query.select('sName', 'sCategoryId', 'bActive')
         },
         createCategory(query, { sName }) {
-            query.insert({
+            query.insertAndFetch({
                 sName
             })
         },
-        updateCategoryById(query, { sCategoryId, sName }) {
-            query.fetchAndUpdateById(sCategoryId, {
-                sName
-            })
+        updateCategoryById(query, { sCategoryId, sName, bActive }) {
+            const patch = { updated_at: new Date() }
+            if (sName !== undefined) patch.sName = sName
+            if (bActive !== undefined) patch.bActive = bActive
+            query.patchAndFetchById(sCategoryId, patch)
         },
-
     }
 }

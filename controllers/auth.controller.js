@@ -99,7 +99,7 @@ exports.login = async (req, res, next) => {
     if (!pass)
         return next(new MyError(401, messages.auth.login.invalidCredentials.sp));
 
-    delete user.password;
+    delete user.sPassword;
 
     // Send token with 100-day expiration
     authServices.createSendToken(user, 200, messages.auth.login.success, res);

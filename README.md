@@ -124,3 +124,16 @@ Entre el paso 2 y el 4 sigue corriendo la versión anterior del servidor. Lo ide
   # con las variables CLEARDB_* de producción cargadas
   NODE_ENV=production npm run reconcile
   ```
+
+## Catálogo (categorías y productos)
+
+La sección **Catálogo** del cliente usa estos endpoints (todos requieren sesión):
+
+| Método | Ruta | Uso |
+| --- | --- | --- |
+| GET | `/categories` · `/products` | Solo activos (los usan los formularios de pedido). `?all=true` incluye inactivos. `/products?sCategoryId=` filtra por categoría |
+| POST | `/categories` · `/products` | Crear (`{sName}` · `{sName, sCategoryId, dPrice}`) |
+| PUT | `/categories/:id` · `/products/:id` | Editar cualquier campo, incluido `bActive` para reactivar |
+| DELETE | `/categories/:id` · `/products/:id` | **Borrado lógico** (`bActive = false`) |
+
+Nunca se borra una fila: las llaves foráneas tienen `ON DELETE CASCADE` y un borrado real eliminaría el producto de los pedidos existentes. Cambiar un precio no afecta pedidos ya registrados, porque cada línea guarda su propio `dPrice`. Un producto de una categoría inactiva no aparece al crear pedidos.
